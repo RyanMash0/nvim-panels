@@ -8,9 +8,64 @@ local on_click = nil
 
 local buf_to_entry = {}
 local pos_to_buf = {}
-local button_to_buf = {}
 local buf_to_button = {}
+local button_to_buf = {}
 local yanked = nil
+
+local function convert_buf_to_name(buf_keys_tbl, buf_vals_tbl)
+	local buf_keys_out = {}
+	local buf_vals_out = {}
+	for k, v in pairs(buf_keys_tbl) do
+		buf_keys_out[vim.api.nvim_buf_get_name(k)] = v
+	end
+
+	for k, v in pairs(buf_vals_tbl) do
+		buf_vals_out[k] = vim.api.nvim_buf_get_name(v)
+	end
+
+	return buf_keys_out, buf_vals_out
+end
+
+local function convert_name_to_buf(buf_keys_tbl, buf_vals_tbl)
+	local buf_keys_out = {}
+	local buf_vals_out = {}
+	for k, v in pairs(buf_keys_tbl) do
+		buf_keys_out[vim.fn.bufnr(k)] = v
+	end
+
+	for k, v in pairs(buf_vals_tbl) do
+		buf_vals_out[k] = vim.fn.bufnr(v)
+	end
+
+	return buf_keys_out, buf_vals_out
+end
+
+---
+---@return table
+function M.to_table()
+	local name_to_entry, pos_to_name =
+		convert_buf_to_name(buf_to_entry, pos_to_buf)
+	local name_to_button, button_to_name =
+		convert_buf_to_name(buf_to_button, button_to_buf)
+	vim.print(yanked and vim.api.nvim_buf_get_name(yanked))
+	return {
+		buf_to_entry = name_to_entry,
+		pos_to_buf = pos_to_name,
+		buf_to_button = name_to_button,
+		button_to_buf = button_to_name,
+		yanked = yanked and vim.api.nvim_buf_get_name(yanked),
+	}
+end
+
+---
+---@param t table
+function M.load_table(t)
+	buf_to_entry, pos_to_buf =
+		convert_name_to_buf(t.buf_to_entry, t.pos_to_buf)
+	buf_to_button, button_to_buf =
+		convert_name_to_buf(t.buf_to_button, t.button_to_buf)
+	yanked = t.yanked and vim.fn.bufnr(t.yanked)
+end
 
 ---
 ---@return nvim-panels.buf_id

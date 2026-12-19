@@ -117,10 +117,109 @@ vim.api.nvim_create_autocmd('WinResized', {
 
 if nvim_version.major == 0 and nvim_version.minor < 13 then return M end
 
+local timer = vim.uv.new_timer()
+local active
+
 vim.api.nvim_create_autocmd('SessionWritePre', {
 	group = 'Panels',
 	callback = function()
-		ui.close()
+		active = state.active
+		ui.hide()
+	end,
+})
+
+local function serialize(t, indent)
+  if type(t) ~= 'table' then
+    return type(t) == 'string' and string.format('%q', t) or tostring(t)
+  end
+
+	if not indent then indent = 0 end
+
+	local offset = string.rep('\t', indent)
+  local parts = {}
+	local sk, sv, entry
+  for k, v in pairs(t) do
+		sk = serialize(k, indent + 1)
+		sv = serialize(v, indent + 1)
+		entry = offset .. '\t[' .. sk .. '] = ' .. sv
+    table.insert(parts, entry)
+  end
+
+	if #parts == 0 then return '{}' end
+
+  return '{\n' .. table.concat(parts, ',\n') .. '\n' .. offset .. '}'
+end
+
+local write_session = function()
+	local session_name = vim.fs.basename(vim.v.this_session)
+	session_name = session_name:match('^(.*)%.[^.]+$')
+	local session = vim.fs.dirname(vim.v.this_session)
+	session = vim.fs.joinpath(session, session_name .. '-panels.lua')
+
+	local left = config.options.layout.left.module()
+	local right = config.options.layout.right.module()
+	local top = config.options.layout.top.module()
+	local bottom = config.options.layout.bottom.module()
+
+	local states = {
+		main = state.to_table(),
+		left = left and left.get_state().to_table(),
+		right = right and right.get_state().to_table(),
+		top = top and top.get_state().to_table(),
+		bottom = bottom and bottom.get_state().to_table(),
+	}
+
+	local content = serialize(states)
+	content = 'return ' .. content
+
+	if active then ui.show() end
+	vim.fn.writefile(vim.split(content, '\n'), session)
+end
+
+vim.api.nvim_create_autocmd('SessionWritePost', {
+	group = 'Panels',
+	callback = function()
+		vim.schedule(write_session)
+	end
+})
+
+local load_session = function()
+	local session_name = vim.fs.basename(vim.v.this_session)
+	session_name = session_name:match('^(.*)%.[^.]+$')
+	local session = vim.fs.dirname(vim.v.this_session)
+	session = vim.fs.joinpath(session, session_name .. '-panels.lua')
+
+	if not vim.uv.fs_stat(session) then
+		return
+	end
+
+	local modules = {
+		left = config.options.layout.left.module(),
+		right = config.options.layout.right.module(),
+		top = config.options.layout.top.module(),
+		bottom = config.options.layout.bottom.module(),
+	}
+
+	local states = dofile(session)
+
+	state.load_table(states.main)
+	for key, m in pairs(modules) do
+		if m then
+			m.get_state().load_table(states[key])
+		end
+	end
+
+	if state.opened then ui.open() end
+end
+
+vim.api.nvim_create_autocmd('SessionLoadPost', {
+	group = 'Panels',
+	callback = function()
+		if timer and not timer:is_active() then
+			timer:start(100, 0, vim.schedule_wrap(load_session))
+		elseif timer then
+			return
+		end
 	end,
 })
 

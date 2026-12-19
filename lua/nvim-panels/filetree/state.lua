@@ -15,6 +15,30 @@ local fs_target = {}
 local fs_sources = {}
 
 ---
+---@return table
+function M.to_table()
+	return {
+		header_height = header_height,
+		cwd = cwd,
+		line_to_entry = line_to_entry,
+		fs_expanded = fs_expanded,
+		fs_target = fs_target,
+		fs_sources = fs_sources,
+	}
+end
+
+---
+---@param t table
+function M.load_table(t)
+	header_height = t.header_height
+	cwd = t.cwd
+	line_to_entry = t.line_to_entry
+	fs_expanded = t.fs_expanded
+	fs_target = t.fs_target
+	fs_sources = t.fs_sources
+end
+
+---
 ---@return nvim-panels.buf_id
 function M.get_buffer()
 	return buffer

@@ -59,6 +59,8 @@
 ---@field setup fun()
 
 ---@class nvim-panels.module.state
+---@field to_table fun(): table
+---@field load_table fun(t: table)
 ---@field get_buffer fun(): nvim-panels.buf_id
 ---@field set_buffer fun(buf_id: nvim-panels.buf_id)
 ---@field get_window fun(): nvim-panels.win_id

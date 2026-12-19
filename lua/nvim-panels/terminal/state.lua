@@ -12,6 +12,22 @@ local pos_to_buf = {}
 local buf_to_pos = {}
 
 ---
+---@return table
+function M.to_table()
+	return {
+		-- pos_to_buf = pos_to_buf,
+		-- buf_to_pos = buf_to_pos,
+	}
+end
+
+---
+---@param t table
+function M.load_table(t)
+	-- pos_to_buf = t.pos_to_buf
+	-- buf_to_pos = t.buf_to_pos
+end
+
+---
 ---@return nvim-panels.buf_id
 function M.get_buffer()
 	return buffer

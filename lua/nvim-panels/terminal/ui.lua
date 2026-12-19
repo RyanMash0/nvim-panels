@@ -8,6 +8,7 @@ local constants = require('nvim-panels.terminal.constants')
 local state = require('nvim-panels.terminal.state')
 
 local shell = vim.opt.shell:get()
+shell = type(shell) == "string" and shell or tostring(shell)
 
 ---
 function M.render()
